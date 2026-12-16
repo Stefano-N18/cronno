@@ -1,0 +1,116 @@
+INSTRUCCIONES
+
+Crea un documento de Word (.docx) con el manual que aparece más abajo, en la sección CONTENIDO.
+Copia los textos tal como están: no agregues, resumas ni cambies secciones, reglas, plazos o cifras.
+Si no puedes generar archivos .docx, entrégame el manual con títulos, listas y tablas listos para pegar en Word.
+
+FORMATO
+
+- Idioma: español (Perú).
+- Extensión: máximo 2 páginas, tamaño A4, vertical.
+- Márgenes: 1.9 cm arriba y abajo, 1.8 cm a los lados.
+- Estilo ejecutivo, sobrio y minimalista. Sin portada, sin índice, sin imágenes y sin logo.
+- Fuente: Calibri 11 para el texto, en negro.
+- Título: Calibri 24, negrita, rojo #D01018.
+- Subtítulo: Calibri 14, azul oscuro #22304A.
+- Línea de datos bajo el subtítulo: Calibri 11, gris #5F6773.
+- Títulos de sección: Calibri 13, negrita, rojo #D01018. Usa el estilo "Título 1" de Word.
+- Tablas: a todo el ancho de la página. Encabezado con fondo azul oscuro #22304A y texto blanco en negrita. Primera columna en negrita y azul oscuro. Solo líneas horizontales finas en gris claro #D5D9DF, sin líneas verticales.
+- Listas: usa numeración y viñetas reales de Word, con números y viñetas en rojo #D01018.
+- Pie de página, alineado a la derecha, Calibri 9, gris: "Uso interno  |  Página X de Y", con numeración automática.
+- Cada tabla y cada fila deben quedar completas en una misma página.
+- Lo que aparece entre **dobles asteriscos** va en negrita. No muestres los asteriscos.
+- Las tablas están escritas con el símbolo | como separador de columnas. Conviértelas en tablas reales de Word.
+- Las indicaciones entre [corchetes] son para ti. No las incluyas en el documento.
+
+======================================================================
+CONTENIDO
+======================================================================
+
+[Título]
+Manual de Gobernanza
+
+[Subtítulo]
+Base de Datos SQL de Tesorería
+
+[Línea de datos]
+Borrador para aprobación  |  Diciembre 2026  |  Responsable: DBA de Tesorería
+
+
+[Título de sección]
+1. Objetivo y alcance
+
+La base es un recurso compartido y con espacio limitado. Este manual define cómo se crean, usan y eliminan las tablas, para que todos trabajemos coordinados y sin saturar el almacenamiento. Aplica a toda persona de Tesorería que consulte o cargue datos.
+
+
+[Título de sección]
+2. Uso de cada capa
+
+[Tabla de 4 columnas]
+Capa | Qué contiene | Quién escribe | Espacio*
+Bronze | Datos de Kondor y del core bancario | Solo los procesos de IT (lectura para el equipo) | 50 GB
+Silver | Tablas de apoyo, temporales y datos propios | Equipos, con aprobación del DBA | 25 GB compartidos con Gold
+Gold | Tablas finales para Power BI y otros procesos | Equipos, con aprobación del DBA | 25 GB compartidos con Silver
+
+[Nota bajo la tabla, Calibri 10, gris]
+* Espacio de referencia, por confirmar con IT.
+
+
+[Título de sección]
+3. Cómo se crea una tabla
+
+[Lista numerada]
+1. **Buscar.** El equipo revisa si el dato ya existe en la base. Si existe, lo usa.
+2. **Solicitar.** Envía al DBA: propósito, dueño, fuente, columnas, filas estimadas, frecuencia de carga y tiempo que necesita conservarla.
+3. **Evaluar.** El DBA responde en 2 días hábiles según tres criterios: propósito claro, uso eficiente del espacio y necesidad real.
+4. **Crear y registrar.** Si se aprueba, la tabla se crea y se anota en el inventario con su dueño y fecha de revisión.
+
+[Línea destacada, en negrita y rojo #D01018]
+Ninguna tabla se crea sin dueño ni sin registro en el inventario.
+
+
+[Título de sección]
+4. Reglas para cuidar el espacio
+
+[Lista con viñetas]
+- **No duplicar Bronze.** Copiar solo las columnas, filas y fechas necesarias, nunca la tabla completa.
+- **Una sola versión.** No se guardan copias como "final", "v2" o "backup". Si varios equipos usan el mismo dato, comparten una tabla.
+- **Temporales con vencimiento.** Duran 30 días como máximo. Luego, el DBA las elimina.
+- **Histórico justificado.** Se conservan cierres mensuales. El detalle diario se guarda solo si un proceso lo requiere.
+- **Cargas coordinadas.** Las cargas masivas o recurrentes se programan con el DBA para no afectar a otros equipos.
+- **Nombres estándar.** Capa, equipo y tema; las temporales llevan además la fecha de vencimiento. Ejemplos: SLV_ALM_CURVAS, GLD_INV_POSICIONES, TMP_ALM_REPOS_20270115.
+- **Datos protegidos.** La información de clientes no se comparte fuera de los usuarios autorizados. Cada persona usa su propio acceso.
+
+
+[Título de sección. Empieza en la página 2]
+5. Control del almacenamiento
+
+El DBA revisa el espacio cada semana y comparte un resumen mensual con el equipo.
+
+[Tabla de 2 columnas]
+Espacio usado | Qué se hace
+Menos de 70 % | Operación normal.
+De 70 % a 85 % | El DBA avisa a los dueños y se depuran las tablas temporales o sin uso.
+Más de 85 % | Se pausan las tablas nuevas hasta liberar espacio. Solo la Dirección aprueba excepciones.
+
+**Tablas sin uso.** Si una tabla pasa 90 días sin consultas, el DBA avisa a su dueño. Si en 5 días hábiles no se justifica conservarla, se elimina. Ninguna tabla permanente se borra sin ese aviso.
+
+
+[Título de sección]
+6. Responsabilidades
+
+[Tabla de 2 columnas]
+Rol | Responsabilidad
+Equipo dueño | Solicita la tabla, valida sus datos, la mantiene vigente y avisa cuando ya no la necesita.
+DBA de Tesorería | Evalúa solicitudes, lleva el inventario, controla el espacio y depura tablas.
+IT Data | Administra el servidor, las cargas a Bronze y los respaldos.
+Dirección | Aprueba este manual y sus excepciones, y define prioridades si el espacio no alcanza.
+
+[Línea final, en gris #5F6773]
+Este manual se revisa cada 6 meses o cuando cambie la capacidad disponible.
+
+======================================================================
+FIN DEL CONTENIDO
+======================================================================
+
+Antes de entregar, verifica que el documento tenga las 6 secciones, las 3 tablas, los 4 pasos y las 7 reglas, y que no pase de 2 páginas.
