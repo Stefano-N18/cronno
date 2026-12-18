@@ -16,3 +16,12 @@ print(df_val["Mejora*"].value_counts())
 print(df_val["Prepago_NoPrepago"].value_counts())
 if not (df_val["Mejora*"] == "Si").any():
     raise ValueError("El mes objetivo no tiene operaciones con mejora.")
+
+
+
+# Fin de año bns
+bns_year = target_date.year + (1 if target_date.month >= 11 else 0)
+bns_year_yy = str(bns_year)[-2:]
+bns_end_year = datetime(year=bns_year, month=10, day=31)
+next_bns_end_year = datetime(year=bns_end_year.year + 1, month=10, day=31)
+bns_start_year = datetime(year=bns_end_year.year - 1, month=11, day=1)
