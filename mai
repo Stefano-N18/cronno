@@ -1,0 +1,18 @@
+app = xw.App(visible=False)
+app.display_alerts = False
+try:
+    wb = app.books.open(file, update_links=3)
+    app.api.CalculateFull()
+    wb.save()
+    wb.close()
+finally:
+    app.quit()
+
+df = pd.read_excel(file, sheet_name="Base")
+
+df_val = df[df["Mes_Desembolso"] == fec.target_month_m]
+print("Filas del mes:", len(df_val))
+print(df_val["Mejora*"].value_counts())
+print(df_val["Prepago_NoPrepago"].value_counts())
+if not (df_val["Mejora*"] == "Si").any():
+    raise ValueError("El mes objetivo no tiene operaciones con mejora.")
