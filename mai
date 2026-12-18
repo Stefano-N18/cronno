@@ -1,27 +1,300 @@
-app = xw.App(visible=False)
-app.display_alerts = False
-try:
-    wb = app.books.open(file, update_links=3)
-    app.api.CalculateFull()
-    wb.save()
-    wb.close()
-finally:
-    app.quit()
+INSTRUCCIONES
 
-df = pd.read_excel(file, sheet_name="Base")
+Crea un documento de Word (.docx) en español con el manual que aparece más abajo, entre las líneas INICIO DEL CONTENIDO y FIN DEL CONTENIDO. Está dirigido a una persona nueva que necesita correr el proceso y entender qué hace cada archivo.
 
-df_val = df[df["Mes_Desembolso"] == fec.target_month_m]
-print("Filas del mes:", len(df_val))
-print(df_val["Mejora*"].value_counts())
-print(df_val["Prepago_NoPrepago"].value_counts())
-if not (df_val["Mejora*"] == "Si").any():
-    raise ValueError("El mes objetivo no tiene operaciones con mejora.")
+Contenido
+- Usa el texto tal como está. No resumas, no agregues información y no cambies nombres de archivos, rutas, columnas, fórmulas ni números.
+- Respeta el orden y la numeración de las secciones.
+- Donde dice "Por documentar", déjalo así. No inventes lo que hacen esos archivos.
+- Si algo parece incorrecto o incompleto, no lo corrijas en el documento: avísame aparte.
 
+Cómo leer las marcas
+- "#" es el título, "##" es una sección y "###" es una subsección.
+- El texto entre ** va en negrita. El asterisco suelto de "Mejora*" es parte del nombre de la columna y debe aparecer en el documento.
+- [TABLA] es una tabla con encabezado en la primera fila.
+- [FICHA] es una tabla de dos columnas sin encabezado: a la izquierda Entrada, Proceso y Salida; a la derecha su contenido, con viñetas donde hay guiones.
+- Ninguna de estas marcas debe aparecer en el documento final.
 
+Formato
+- Simple y minimalista: sin portada, índice, logos, iconos ni colores, salvo el gris de las tablas.
+- Página A4 vertical, con márgenes de 2 cm y número de página abajo a la derecha.
+- Fuente Calibri en negro: texto de 11 pt, título de 18 pt, secciones de 13 pt y subsecciones de 11.5 pt. Título, secciones y subsecciones en negrita, con los estilos de título de Word.
+- Tablas al ancho de la página, con bordes finos gris claro (#BFBFBF). Fondo gris (#EDEDED) y negrita en la fila de encabezado y, en las fichas, en la columna izquierda.
+- No dejes un título solo al final de una página ni partas una ficha entre dos páginas. Si una tabla larga pasa de página, repite su encabezado.
+- Debe quedar en unas 6 páginas.
 
-# Fin de año bns
-bns_year = target_date.year + (1 if target_date.month >= 11 else 0)
-bns_year_yy = str(bns_year)[-2:]
-bns_end_year = datetime(year=bns_year, month=10, day=31)
-next_bns_end_year = datetime(year=bns_end_year.year + 1, month=10, day=31)
-bns_start_year = datetime(year=bns_end_year.year - 1, month=11, day=1)
+Entrega el archivo con el nombre "Manual Consolidado FTP.docx". Si no puedes crear archivos, dame el código de Python con python-docx que lo genere completo.
+
+===== INICIO DEL CONTENIDO =====
+
+# Manual del proceso Consolidado FTP
+
+Explica cómo correr el proceso mensual y qué hace cada archivo, con sus entradas y salidas. Actualizado en diciembre de 2026.
+
+## 1. Qué hace el proceso
+
+Cada mes reúne las operaciones desembolsadas por GBM y Comercial, y compara la TT (tasa de transferencia) aprobada con la TT del día de cotización. Cuando la aprobada es menor, la operación tiene una **mejora**. El reporte muestra cuántas operaciones tuvieron mejora, por qué monto y cuál es su efecto en resultados (P&L), en dólares canadienses (CAD).
+
+El resultado es un solo Excel por mes: **Impactos_AAAAMM.xlsx** (por ejemplo, Impactos_202611.xlsx).
+
+## 2. Flujo general
+
+[TABLA]
+| Paso | Entrada | Salida |
+|---|---|---|
+| **1.** ftp01 | Reporte Falcon del mes | Hoja Cod_OP dentro del mismo reporte Falcon |
+| **2.** ftp02 | Excel de cada banca del mes | Tabla con las operaciones nuevas (en memoria) |
+| **3.** ftp03 | Impactos del mes anterior y la tabla de ftp02 | Tabla acumulada del año fiscal (en memoria) |
+| **4.** ftp04 | Tabla de ftp03 y hoja Cod_OP | Impactos_AAAAMM.xlsx con la hoja Base |
+| **5.** ftp05 | Hoja Base y Analisis_FTP.xlsx | Hojas PnL, Slides y TOP en el mismo Excel |
+[FIN TABLA]
+
+ftp04 llama por su cuenta a ftp03, y este a ftp02: no se corren por separado. “En memoria” significa que la tabla pasa al siguiente paso sin guardarse en un archivo.
+
+## 3. Cómo correrlo cada mes
+
+El proceso trabaja con el **mes anterior** a la fecha de hoy: en diciembre genera noviembre. Necesita Windows, Excel, acceso a la unidad T: y Python con pandas, polars, fastexcel, openpyxl, xlsxwriter, xlwings, pywin32 y python-dateutil.
+
+1. Verificar que existan los archivos de entrada (sección 4).
+2. Confirmar que el reporte Falcon del mes tenga la hoja Cod_OP. Si no la tiene, correr **ftp01_falcon.py**.
+3. Cerrar todos los archivos de Excel.
+4. Ejecutar **1_hoja_base.bat** (corre ftp04) y esperar el mensaje “Done.”.
+5. Ejecutar **2_otras_hojas.bat** (corre ftp05).
+6. Revisar el resultado (sección 8).
+
+## 4. Archivos de entrada
+
+[TABLA]
+| Archivo | Ubicación |
+|---|---|
+| Excel de cada banca (GBM_… y Comercial_…) | T:\Tasas\Impacto TTs BT\Reporte Mensual (new)\Consolidado Impactos AAAAMM |
+| Impactos_AAAAMM del mes anterior | Misma ruta, en la carpeta del mes anterior |
+| ReporteRunOff_FALCON_AAAAMM.xlsx | T:\Finanzas & ALM\Modelo Financiero\AAAA\MM. Mes |
+| Analisis_FTP.xlsx (producción) | T:\Tasas\Impacto TTs BT\Reporte Mensual (new) |
+[FIN TABLA]
+
+## 5. Qué hace cada archivo .py
+
+### fechas.py
+
+Calcula todas las fechas. Los demás archivos las toman de aquí, por lo que un error en este archivo afecta a todo el proceso.
+
+[FICHA]
+Entrada: La fecha de hoy, tomada de la computadora.
+Proceso:
+  - Resta un mes a la fecha de hoy para obtener el mes a procesar. Para probar con el mes en curso, se cambia months=1 por months=0.
+  - Resta otro mes para obtener el mes histórico.
+  - Calcula el año fiscal: si el mes es noviembre o diciembre, usa el año siguiente.
+Salida: Variables que usan los demás archivos. Las principales, al correr en diciembre de 2026:
+[FIN FICHA]
+
+[TABLA]
+| Variable | Significado | Ejemplo |
+|---|---|---|
+| target_year_yyyy, target_month_mm | Año y mes a procesar | 2026, 11 |
+| td_end_month | Último día del mes a procesar | 30/11/2026 |
+| historic_year_yyyy, historic_month_mm | Año y mes anterior al procesado | 2026, 10 |
+| bns_start_year, bns_end_year | Inicio y fin del año fiscal | 01/11/2026, 31/10/2027 |
+| next_bns_end_year | Fin del año fiscal siguiente | 31/10/2028 |
+| bns_year_yy | Año fiscal para los títulos | 27 |
+[FIN TABLA]
+
+### ftp01_falcon.py
+
+Prepara la lista de operaciones que siguen vigentes. Después sirve para detectar prepagos.
+
+[FICHA]
+Entrada: ReporteRunOff_FALCON_AAAAMM.xlsx, hojas “Corto Plazo - Directo”, “Corto Plazo - Indirecto” y “Mediano Plazo”.
+Proceso:
+  - Si la hoja Cod_OP ya existe, termina sin cambiar nada.
+  - Lee la columna J de las tres hojas, con los encabezados en la fila 3.
+  - Une los códigos, elimina los repetidos y les asigna el estado “No Prepago”.
+Salida: Hoja **Cod_OP** en el mismo archivo Falcon: código de operación (columna A) y estado (columna B).
+[FIN FICHA]
+
+### ftp02_generar_nuevo_mes.py
+
+Arma la tabla con las operaciones nuevas del mes.
+
+[FICHA]
+Entrada: Todos los .xlsx de la carpeta Consolidado Impactos AAAAMM, excepto los que tienen “Impacto” en el nombre.
+Proceso:
+  - Toma la banca del nombre del archivo, hasta el primer guion bajo.
+  - Conserva las operaciones con número de operación y plazo menor a 720 días. Descarta las filas donde el monto o la cuenta es igual al número de operación.
+  - Conserva solo los desembolsos del mes a procesar.
+  - Cambia la moneda de 0 a PEN y de 1 a USD.
+  - Si la TT del día es mayor que 1, la divide entre 100 para corregir la escala.
+  - Si una operación se repite, deja la de menor diferencia entre la TT aprobada y la TT del día.
+Salida: Tabla con una fila por operación, que recibe ftp03. Si no encuentra archivos, muestra “No se encontraron datos.”.
+[FIN FICHA]
+
+### ftp03_union.py
+
+Une el histórico con las operaciones nuevas.
+
+[FICHA]
+Entrada:
+  - Hoja Base de Impactos_AAAAMM.xlsx del mes anterior.
+  - Tabla de ftp02.
+Proceso:
+  - Del histórico conserva solo los desembolsos del año fiscal vigente. Por eso el reporte se reinicia cada noviembre.
+  - Agrega las operaciones nuevas debajo del histórico.
+  - Vacía las columnas P a AD de las filas “No prepago” para que se vuelvan a calcular.
+  - Ordena por fecha de desembolso y estado de prepago.
+Salida: Tabla acumulada del año fiscal, que recibe ftp04.
+[FIN FICHA]
+
+### ftp04_hoja_base.py
+
+Crea el Excel del mes. Es lo que ejecuta 1_hoja_base.bat.
+
+[FICHA]
+Entrada:
+  - Tabla de ftp03.
+  - Hoja Cod_OP del reporte Falcon, mediante un vínculo en la fórmula de prepago.
+Proceso:
+  - Guarda la tabla en la hoja Base. Si el archivo del mes ya existe, lo reemplaza.
+  - Aplica formatos de fecha, porcentaje y número.
+  - Escribe las fórmulas de las columnas P a AD en las filas que las tienen vacías (sección 6).
+Salida: **Impactos_AAAAMM.xlsx** con la hoja Base. Las fórmulas quedan escritas, pero sin calcular: de eso se encarga ftp05.
+[FIN FICHA]
+
+### ftp05_hoja_base_otras_hojas.py
+
+Crea las hojas del reporte. Es lo que ejecuta 2_otras_hojas.bat.
+
+[FICHA]
+Entrada:
+  - Hoja Base de Impactos_AAAAMM.xlsx.
+  - Calendario de df_cartera_viva.py.
+  - Columna G de las hojas de producción de Analisis_FTP.xlsx.
+Proceso:
+  - Abre el Excel sin mostrarlo, actualiza los vínculos, calcula las fórmulas y guarda.
+  - Muestra en la consola cuántas filas tiene el mes. Si ninguna tiene mejora, se detiene con un error.
+  - Toma las operaciones con Mejora* igual a “Si”.
+  - Crea una hoja PnL Total y una por cada mes de desembolso.
+  - Crea las hojas Slides y TOP con tablas dinámicas sobre la hoja Base.
+Salida: Hojas PnL, Slides y TOP en el mismo Excel (sección 7).
+[FIN FICHA]
+
+### df_cartera_viva.py
+
+Genera el calendario de las hojas PnL.
+
+[FICHA]
+Entrada: bns_start_year y next_bns_end_year, de fechas.py.
+Proceso: Crea una fila por día, desde el inicio del año fiscal vigente hasta el final del siguiente, e indica el primer día de su mes.
+Salida: Tabla con las columnas Mes.Inicio y Dia, que recibe ftp05.
+[FIN FICHA]
+
+### color.py
+
+Convierte colores. Solo afecta la apariencia.
+
+[FICHA]
+Entrada: Un color en formato hexadecimal, por ejemplo #FF0000.
+Proceso: Lo convierte al formato que Excel usa para el relleno o para la letra.
+Salida: El color convertido, que usa ftp05.
+[FIN FICHA]
+
+### asignarTT.py y limpiar_archivos.py
+
+Por documentar.
+
+## 6. Fórmulas de la hoja Base
+
+Las columnas A a O vienen de los archivos de las bancas. ftp04 calcula las siguientes:
+
+[TABLA]
+| Col. | Dato | Cálculo |
+|---|---|---|
+| P | Fecha de vencimiento | Fecha de desembolso + plazo en días |
+| Q | Monto (CAD) | Monto × 0.3980430021 si es PEN, o × 1.3875978546 si es USD |
+| R | Plazo_en_meses | Plazo en días ÷ 30 |
+| S | Mejora | TT aprobada − TT del día. Es 0 si la TT del día es 0 |
+| T | Mejora' | Igual que S, con un tope de −0.19% |
+| U | Mejora* | “Si” cuando S es negativa; “No” en los demás casos |
+| V | Diferencia con la tasa | TT aprobada − tasa de la operación |
+| W | Monto (CAD) × Mejora | Q × T. Sirve para ponderar la mejora |
+| X | Monto (CAD) × Plazo | Q × R. Sirve para ponderar el plazo |
+| Y | Vigente o Vencido | “Vigente” si vence después del cierre del mes |
+| Z | Prepago_NoPrepago | Si está vencida, “No prepago”. Si está vigente, la busca en Cod_OP: si aparece es “No Prepago”; si no, “Prepago” |
+| AA | Fecha_Vencimiento_Final | Cierre del mes si hubo prepago; si no, la fecha de vencimiento |
+| AB | Días | Desde el desembolso hasta el fin del año fiscal, o hasta el cierre del mes si hubo prepago |
+| AC | Impacto 12M CAD | ((1 − S) ^ (días ÷ 360) − 1) × Q. Usa el menor valor entre el plazo y los días de AB |
+| AD | Mes_Desembolso | Número del mes de desembolso, del 1 al 12 |
+[FIN TABLA]
+
+## 7. Hojas del reporte
+
+### PnL Total y PnL [Mes]
+
+Muestran el efecto diario de las mejoras. La hoja total incluye todas las operaciones del año fiscal, y cada hoja mensual, solo las desembolsadas en ese mes.
+
+[TABLA]
+| Columnas | Contenido |
+|---|---|
+| A a H | Operaciones con mejora y su devengue diario |
+| J y K | Monto total en CAD, y su división entre GBM y Comercial |
+| M a Q | GBM por día: cartera viva, mejora diaria y P&L diario |
+| U a Y | Comercial por día, con los mismos datos |
+| AB y AC | P&L de GBM por mes |
+| AE y AF | P&L de Comercial por mes |
+| AH a AN | Cuadros rojos: Q1 a Q4, año fiscal vigente y año fiscal siguiente, en miles de CAD |
+[FIN TABLA]
+
+La cartera viva de un día suma las operaciones ya desembolsadas que aún no vencen. Los meses futuros son una proyección con las operaciones actuales. El P&L sale **negativo** cuando hay mejora, porque la TT aprobada es menor que la TT del día.
+
+### Slides Total y Slides Actual
+
+Resumen por banca, en moneda nacional (MN) y extranjera (ME). “Total” acumula el año fiscal y “Actual” muestra el mes procesado.
+
+[TABLA]
+| Dato | Origen |
+|---|---|
+| N° de Operaciones | Cantidad de operaciones con mejora |
+| Importe | Monto en millones de CAD |
+| Producción | Analisis_FTP.xlsx, columna G ÷ 1000. Comercial suma las hojas Comm e Inst |
+| Monto/Importe (%) | Importe ÷ Producción |
+| Plazo | Plazo en meses, ponderado por monto |
+| Mejora (pbs) | Mejora con tope, ponderada por monto, en puntos básicos |
+[FIN TABLA]
+
+### TOP Comercial y TOP GBM
+
+Hay una versión CONSOLIDADO (año fiscal) y una ACTUAL (mes procesado). Cada una muestra cinco clientes con su moneda, importe, plazo, TT aprobada promedio, mejora promedio y P&L total.
+
+### Año fiscal
+
+Va de noviembre a octubre. Noviembre de 2026 es el primer mes del FY27, y Q1 comprende noviembre, diciembre y enero. En noviembre, PnL Total y PnL Noviembre deben ser iguales.
+
+## 8. Qué revisar al terminar
+
+- La consola muestra “Generando PnL” con el nombre del mes procesado.
+- En Base, la columna U (Mejora*) tiene “Si” y “No”, no ceros.
+- En Base, la columna Z (Prepago_NoPrepago) no dice “Prepago” en todas las filas.
+- En Base, la columna AB (días) no tiene valores negativos.
+- Los cuadros rojos de PnL muestran el año fiscal correcto.
+
+## 9. Problemas frecuentes
+
+[TABLA]
+| Qué pasa | Qué hacer |
+|---|---|
+| No encuentra un archivo o carpeta | Revisar que exista y que su nombre tenga el año y mes correctos. |
+| “El mes objetivo no tiene operaciones con mejora” | Revisar que los archivos de las bancas tengan desembolsos de ese mes. |
+| 2_otras_hojas.bat falla al repetirlo | Las hojas ya existen. Ejecutar antes 1_hoja_base.bat. |
+| No puede guardar el Excel | Cerrar el archivo y verificar que nadie más lo tenga abierto. |
+| Todo lo vigente sale como “Prepago” | Falta la hoja Cod_OP en el reporte Falcon. Correr ftp01 y repetir los dos .bat. |
+[FIN TABLA]
+
+## 10. Pendientes conocidos
+
+- **Producción en Slides Total:** suma un rango fijo de Analisis_FTP.xlsx que no se ajusta al número de meses del año fiscal. Validar Producción y Monto/Importe (%) antes de usarlos.
+- **Tipo de cambio:** los factores a CAD están escritos a mano en ftp04 (PEN 0.3980 y USD 1.3876). Confirmar cada cuánto se actualizan.
+- **Operaciones vigentes de meses anteriores:** ftp03 no las recalcula, porque busca “No prepago” y Falcon las marca como “No Prepago”. Un prepago posterior no se detecta.
+- **Orden de filas:** ftp03 ordena la tabla sin reiniciar el índice, y ftp04 podría escribir fórmulas en otra fila del histórico.
+- **Plazo total en Slides:** la fórmula pondera los dos plazos con el importe en moneda nacional. El plazo en moneda extranjera debe usar su propio importe.
+- **TOP:** el código toma los cinco primeros clientes de la tabla, sin ordenarlos por monto o impacto.
+
+===== FIN DEL CONTENIDO =====
